@@ -1,0 +1,104 @@
+[
+  {
+    "id": "archer",
+    "name": "Archer",
+    "cost": 60,
+    "color": "#dce88b",
+    "range": 205,
+    "damage": 1,
+    "fireInterval": 0.72,
+    "projectileSpeed": 620,
+    "damageType": "physical",
+    "canTargetFlying": true,
+    "targetingModes": ["first", "last", "strongest", "closest"],
+    "effects": [],
+    "upgrades": [
+      { "cost": 45, "damage": 1.5, "range": 225 },
+      { "cost": 75, "damage": 2.2, "fireInterval": 0.58 }
+    ]
+  },
+  {
+    "id": "cannon",
+    "name": "Cannon",
+    "cost": 110,
+    "color": "#e39455",
+    "range": 175,
+    "damage": 3,
+    "fireInterval": 1.65,
+    "projectileSpeed": 430,
+    "damageType": "physical",
+    "canTargetFlying": false,
+    "targetingModes": ["first", "last", "strongest", "closest"],
+    "effects": [{ "type": "splash", "radius": 72, "damageMultiplier": 0.65 }],
+    "upgrades": [
+      { "cost": 70, "damage": 4.2, "range": 190 },
+      { "cost": 105, "damage": 5.5, "fireInterval": 1.4 }
+    ]
+  },
+  {
+    "id": "frost",
+    "name": "Frost",
+    "cost": 90,
+    "color": "#79d8e8",
+    "range": 190,
+    "damage": 0.8,
+    "fireInterval": 0.9,
+    "projectileSpeed": 560,
+    "damageType": "ice",
+    "canTargetFlying": true,
+    "targetingModes": ["first", "last", "strongest", "closest"],
+    "effects": [{ "type": "slow", "duration": 2.2, "magnitude": 0.35 }],
+    "upgrades": [
+      { "cost": 55, "damage": 1.2, "range": 210 },
+      {
+        "cost": 85,
+        "damage": 1.6,
+        "fireInterval": 0.72,
+        "effectMagnitude": 0.45
+      }
+    ]
+  },
+  {
+    "id": "mage",
+    "name": "Mage",
+    "cost": 125,
+    "color": "#b28bea",
+    "range": 215,
+    "damage": 2.2,
+    "fireInterval": 1.15,
+    "projectileSpeed": 500,
+    "damageType": "magic",
+    "canTargetFlying": true,
+    "targetingModes": ["first", "last", "strongest", "closest"],
+    "effects": [],
+    "upgrades": [
+      { "cost": 75, "damage": 3, "range": 235 },
+      { "cost": 115, "damage": 4, "fireInterval": 0.95 }
+    ]
+  },
+  {
+    "id": "poison",
+    "name": "Poison",
+    "cost": 100,
+    "color": "#8ed478",
+    "range": 185,
+    "damage": 0.7,
+    "fireInterval": 0.85,
+    "projectileSpeed": 540,
+    "damageType": "poison",
+    "canTargetFlying": true,
+    "targetingModes": ["first", "last", "strongest", "closest"],
+    "effects": [
+      {
+        "type": "poison",
+        "duration": 4,
+        "damagePerTick": 0.6,
+        "tickInterval": 1
+      }
+    ],
+    "upgrades": [
+      { "cost": 60, "damage": 1, "range": 205 },
+      { "cost": 90, "damage": 1.4, "fireInterval": 0.7, "effectMagnitude": 0.9 }
+    ]
+  }
+]

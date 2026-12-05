@@ -12,9 +12,19 @@ import {
 } from '@/core/Constants';
 import type { LevelConfig } from '@/core/config';
 import { parseLevelConfig } from '@/core/config';
+import {
+  colorToNumber,
+  getEnemyDefinition,
+  getTowerDefinition,
+  TOWERS,
+  type TargetingMode,
+} from '@/data/definitions';
 import { sampleLevel } from '@/data/sampleLevel';
 import { EconomySystem } from '@/systems/EconomySystem';
 import { PathSystem, type Point } from '@/systems/PathSystem';
+import { CombatSystem } from '@/systems/CombatSystem';
+import { TargetingSystem } from '@/systems/TargetingSystem';
+import { WaveSystem } from '@/systems/WaveSystem';
 
 export type RoundStatus = 'playing' | 'won' | 'lost';
 
@@ -22,20 +32,29 @@ export type HudState = {
   coins: number;
   lives: number;
   remainingEnemies: number;
+  waveNumber: number;
+  waveCount: number;
   status: RoundStatus;
   message: string;
+  paused: boolean;
+  speed: 1 | 2 | 3;
+  selectedTowerId: string | null;
+  selectedTowerName: string | null;
+  selectedTowerLevel: number;
+  upgradeCost: number | null;
+  targetingMode: TargetingMode | null;
 };
 
 const FIXED_STEP = 1 / 60;
-const ENEMY_HEALTH = 2;
-const ENEMY_SPEED = 78;
-const KILL_REWARD = 30;
 
 export class GameScene extends Phaser.Scene {
   private config!: LevelConfig;
   private path!: PathSystem;
   private pathCells = new Set<string>();
   private economy!: EconomySystem;
+  private waves!: WaveSystem;
+  private readonly combat = new CombatSystem();
+  private readonly targeting = new TargetingSystem();
   private readonly enemies: Enemy[] = [];
   private readonly towers: Tower[] = [];
   private readonly projectiles: Projectile[] = [];
@@ -45,27 +64,27 @@ export class GameScene extends Phaser.Scene {
       enemy.active = false;
       enemy.health = 0;
     },
-    20,
+    40,
   );
   private readonly projectilePool = new ObjectPool(
     () => new Projectile(),
     (projectile) => {
       projectile.active = false;
     },
-    40,
+    80,
   );
   private terrain!: Phaser.GameObjects.Graphics;
   private entityGraphics!: Phaser.GameObjects.Graphics;
   private towerGraphics!: Phaser.GameObjects.Graphics;
   private fixedAccumulator = 0;
   private hudElapsed = 0;
-  private spawnTimer = 0;
-  private spawnInterval = 1;
-  private pendingSpawns = 0;
-  private totalEnemies = 0;
   private nextEnemyId = 1;
   private status: RoundStatus = 'playing';
-  private message = 'Tap an open tile to place an Archer (60 coins).';
+  private paused = false;
+  private speed: 1 | 2 | 3 = 1;
+  private selectedTowerId = 'archer';
+  private selectedTower: Tower | null = null;
+  private message = 'Choose a tower, then tap clear grass to build.';
 
   constructor() {
     super(GAME_SCENE_KEYS.game);
@@ -98,8 +117,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
-    if (this.status !== 'playing') return;
-    this.fixedAccumulator += Math.min(deltaMs, 250) / 1000;
+    if (this.status !== 'playing' || this.paused) return;
+    this.fixedAccumulator += (Math.min(deltaMs, 250) / 1000) * this.speed;
     while (this.fixedAccumulator >= FIXED_STEP) {
       this.fixedUpdate(FIXED_STEP);
       this.fixedAccumulator -= FIXED_STEP;
@@ -110,13 +129,14 @@ export class GameScene extends Phaser.Scene {
   restartRound(): void {
     this.clearActiveEntities();
     this.towers.length = 0;
+    this.selectedTower = null;
     this.economy = new EconomySystem(
       this.config.startingCoins,
       this.config.startingLives,
     );
     this.resetRoundCounters();
     this.towerGraphics.clear();
-    this.message = 'Tap an open tile to place an Archer (60 coins).';
+    this.message = 'Choose a tower, then tap clear grass to build.';
     this.publishHud();
   }
 
@@ -125,15 +145,77 @@ export class GameScene extends Phaser.Scene {
     this.scene.start(GAME_SCENE_KEYS.mainMenu);
   }
 
+  selectTowerType(id: string): void {
+    if (!TOWERS[id]) return;
+    this.selectedTowerId = id;
+    this.selectedTower = null;
+    this.message = `${getTowerDefinition(id).name} selected. Tap clear grass to build.`;
+    this.publishHud();
+  }
+
+  setSpeed(speed: 1 | 2 | 3): void {
+    this.speed = speed;
+    this.publishHud();
+  }
+
+  togglePause(): void {
+    this.paused = !this.paused;
+    this.message = this.paused ? 'Game paused.' : 'Game resumed.';
+    this.publishHud();
+  }
+
+  upgradeSelectedTower(): void {
+    const tower = this.selectedTower;
+    const upgrade = tower?.nextUpgrade;
+    if (!tower || !upgrade) return;
+    if (!this.economy.spend(upgrade.cost)) {
+      this.message = 'Not enough coins for this upgrade.';
+      this.publishHud();
+      return;
+    }
+    tower.upgrade();
+    this.drawTowers();
+    this.message = `${tower.name} upgraded to level ${tower.level + 1}.`;
+    this.publishHud();
+  }
+
+  cycleTargetingMode(): void {
+    const tower = this.selectedTower;
+    if (!tower) return;
+    const modes = tower.targetingModes;
+    const index = modes.indexOf(tower.targetingMode);
+    tower.targetingMode = modes[(index + 1) % modes.length];
+    this.message = `${tower.name} targeting: ${tower.targetingMode}.`;
+    this.publishHud();
+  }
+
+  getHudState(): HudState {
+    return {
+      coins: this.economy.coins,
+      lives: this.economy.lives,
+      remainingEnemies: this.waves.remainingToSpawn + this.enemies.length,
+      waveNumber: this.waves.currentWave,
+      waveCount: this.waves.waveCount,
+      status: this.status,
+      message: this.message,
+      paused: this.paused,
+      speed: this.speed,
+      selectedTowerId: this.selectedTower?.id ?? this.selectedTowerId,
+      selectedTowerName: this.selectedTower?.name ?? null,
+      selectedTowerLevel: this.selectedTower?.level ?? 0,
+      upgradeCost: this.selectedTower?.nextUpgrade?.cost ?? null,
+      targetingMode: this.selectedTower?.targetingMode ?? null,
+    };
+  }
+
   private resetRoundCounters(): void {
-    const group = this.config.waves[0]?.groups[0];
-    this.pendingSpawns = group?.count ?? 0;
-    this.totalEnemies = this.pendingSpawns;
-    this.spawnInterval = group?.interval ?? 1;
-    this.spawnTimer = this.config.waves[0]?.delay ?? 0;
+    this.waves = new WaveSystem(this.config.waves);
     this.fixedAccumulator = 0;
     this.hudElapsed = 0;
+    this.nextEnemyId = 1;
     this.status = 'playing';
+    this.paused = false;
+    this.speed = 1;
   }
 
   private onShutdown(): void {
@@ -149,17 +231,22 @@ export class GameScene extends Phaser.Scene {
   }
 
   private fixedUpdate(deltaSeconds: number): void {
-    this.updateSpawning(deltaSeconds);
+    for (const spawn of this.waves.update(deltaSeconds)) {
+      this.spawnEnemy(spawn.enemyId);
+      this.message = `Wave ${spawn.waveNumber}: ${getEnemyDefinition(spawn.enemyId).name} incoming.`;
+    }
+
+    this.combat.updateEnemyAbilities(this.enemies, deltaSeconds);
     this.updateEnemies(deltaSeconds);
     if (this.status !== 'playing') return;
     this.updateTowers(deltaSeconds);
     this.updateProjectiles(deltaSeconds);
 
-    if (this.pendingSpawns === 0 && this.enemies.length === 0) {
-      if (this.economy.hasDefeatedAll(this.totalEnemies)) {
-        this.finishRound('won', 'Road defended! You win.');
+    if (this.waves.isComplete && this.enemies.length === 0) {
+      if (this.economy.hasDefeatedAll(this.waves.totalEnemies)) {
+        this.finishRound('won', 'All waves defeated! You win.');
       } else {
-        this.finishRound('lost', 'Grunts escaped. You lose.');
+        this.finishRound('lost', 'Enemies escaped. You lose.');
       }
     }
 
@@ -170,20 +257,12 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private updateSpawning(deltaSeconds: number): void {
-    if (this.pendingSpawns === 0) return;
-    this.spawnTimer -= deltaSeconds;
-    if (this.spawnTimer > 0) return;
-    this.spawnEnemy();
-    this.pendingSpawns -= 1;
-    this.spawnTimer = this.pendingSpawns > 0 ? this.spawnInterval : 0;
-  }
-
-  private spawnEnemy(): void {
+  private spawnEnemy(id: string): void {
     const start = this.path.waypoints[0];
+    const definition = getEnemyDefinition(id);
     const enemy = this.enemyPool.acquire((pooledEnemy) => {
       pooledEnemy.id = this.nextEnemyId;
-      pooledEnemy.reset(start.x, start.y, ENEMY_HEALTH, ENEMY_SPEED);
+      pooledEnemy.reset(start.x, start.y, definition);
     });
     this.nextEnemyId += 1;
     this.enemies.push(enemy);
@@ -192,13 +271,21 @@ export class GameScene extends Phaser.Scene {
   private updateEnemies(deltaSeconds: number): void {
     for (let index = this.enemies.length - 1; index >= 0; index -= 1) {
       const enemy = this.enemies[index];
+      if (
+        this.combat.updateStatuses(enemy, deltaSeconds) ||
+        enemy.health <= 0
+      ) {
+        this.removeDefeatedEnemy(enemy);
+        continue;
+      }
       if (enemy.advance(this.path, deltaSeconds)) {
+        const enemyName = enemy.name;
         this.enemies.splice(index, 1);
         this.enemyPool.release(enemy);
         const defeated = this.economy.loseLife();
         this.message = defeated
           ? 'The road is overrun. You lose.'
-          : 'A grunt escaped. Protect the road!';
+          : `${enemyName} escaped.`;
         if (defeated) {
           this.finishRound('lost', 'The road is overrun. You lose.');
           return;
@@ -210,11 +297,16 @@ export class GameScene extends Phaser.Scene {
   private updateTowers(deltaSeconds: number): void {
     for (const tower of this.towers) {
       tower.update(deltaSeconds);
-      const target = tower.findTarget(this.enemies);
+      if (tower.cooldown > 0) continue;
+      const target = this.targeting.selectTarget(
+        tower,
+        this.enemies,
+        tower.targetingMode,
+      );
       if (!target) continue;
       tower.fire();
       const projectile = this.projectilePool.acquire((pooledProjectile) =>
-        pooledProjectile.reset(tower.x, tower.y, target.id, tower.damage),
+        pooledProjectile.reset(tower.x, tower.y, target.id, tower.attack),
       );
       this.projectiles.push(projectile);
     }
@@ -228,7 +320,15 @@ export class GameScene extends Phaser.Scene {
       );
       const didResolve = projectile.advance(target, deltaSeconds);
       if (!didResolve) continue;
-      if (target && !target.active) this.removeDefeatedEnemy(target);
+      if (target?.active) {
+        for (const killed of this.combat.resolveAttack(
+          target,
+          projectile.attack,
+          this.enemies,
+        )) {
+          this.removeDefeatedEnemy(killed);
+        }
+      }
       this.projectiles.splice(index, 1);
       this.projectilePool.release(projectile);
     }
@@ -237,14 +337,17 @@ export class GameScene extends Phaser.Scene {
   private removeDefeatedEnemy(enemy: Enemy): void {
     const index = this.enemies.indexOf(enemy);
     if (index < 0) return;
+    const enemyName = enemy.name;
+    const reward = enemy.reward;
     this.enemies.splice(index, 1);
     this.enemyPool.release(enemy);
-    this.economy.rewardKill(KILL_REWARD);
-    this.message = `Grunt defeated! +${KILL_REWARD} coins.`;
+    this.economy.rewardKill(reward);
+    this.message = `${enemyName} defeated. +${reward} coins.`;
   }
 
   private handleMapClick(pointer: Phaser.Input.Pointer): void {
-    if (this.status !== 'playing' || pointer.y < HUD_HEIGHT) return;
+    if (this.status !== 'playing' || this.paused || pointer.y < HUD_HEIGHT)
+      return;
     const column = Math.floor(pointer.x / TILE_SIZE);
     const row = Math.floor(pointer.y / TILE_SIZE);
     if (
@@ -263,21 +366,27 @@ export class GameScene extends Phaser.Scene {
 
     const x = (column + 0.5) * TILE_SIZE;
     const y = (row + 0.5) * TILE_SIZE;
-    if (this.towers.some((tower) => tower.x === x && tower.y === y)) {
-      this.message = 'That tile already has an Archer.';
+    const existing = this.towers.find(
+      (tower) => tower.x === x && tower.y === y,
+    );
+    if (existing) {
+      this.selectedTower = existing;
+      this.message = `${existing.name} selected.`;
       this.publishHud();
       return;
     }
 
-    const tower = new Tower(x, y);
+    const definition = getTowerDefinition(this.selectedTowerId);
+    const tower = new Tower(definition, x, y);
     if (!this.economy.spend(tower.cost)) {
-      this.message = 'Not enough coins for an Archer.';
+      this.message = `Not enough coins for ${tower.name}.`;
       this.publishHud();
       return;
     }
     this.towers.push(tower);
-    this.drawTower(tower);
-    this.message = 'Archer placed. It fires automatically at nearby grunts.';
+    this.selectedTower = tower;
+    this.drawTowers();
+    this.message = `${tower.name} placed.`;
     this.publishHud();
   }
 
@@ -304,27 +413,35 @@ export class GameScene extends Phaser.Scene {
         );
       }
     }
-
     for (const waypoint of this.path.waypoints) {
       this.terrain.fillStyle(0x785f3b, 0.45);
       this.terrain.fillCircle(waypoint.x, waypoint.y, 8);
     }
   }
 
-  private drawTower(tower: Tower): void {
-    this.towerGraphics.fillStyle(0x26313c, 1);
-    this.towerGraphics.fillCircle(tower.x, tower.y, 24);
-    this.towerGraphics.fillStyle(0xdce88b, 1);
-    this.towerGraphics.fillCircle(tower.x, tower.y, 15);
-    this.towerGraphics.fillStyle(0xf1e2af, 1);
-    this.towerGraphics.fillRect(tower.x - 4, tower.y - 27, 8, 24);
+  private drawTowers(): void {
+    this.towerGraphics.clear();
+    for (const tower of this.towers) {
+      const color = colorToNumber(tower.color);
+      this.towerGraphics.fillStyle(0x26313c, 1);
+      this.towerGraphics.fillCircle(tower.x, tower.y, 24);
+      this.towerGraphics.fillStyle(color, 1);
+      this.towerGraphics.fillCircle(tower.x, tower.y, 15);
+      this.towerGraphics.fillStyle(0xf1e2af, 1);
+      this.towerGraphics.fillRect(tower.x - 4, tower.y - 27, 8, 24);
+      if (tower === this.selectedTower) {
+        this.towerGraphics.lineStyle(2, 0xf4f6d2, 0.45);
+        this.towerGraphics.strokeCircle(tower.x, tower.y, tower.range);
+      }
+    }
   }
 
   private renderEntities(): void {
     this.entityGraphics.clear();
     for (const enemy of this.enemies) {
-      this.entityGraphics.fillStyle(0xa7473d, 1);
-      this.entityGraphics.fillCircle(enemy.x, enemy.y, 20);
+      const radius = enemy.maxHealth >= 20 ? 24 : 17;
+      this.entityGraphics.fillStyle(colorToNumber(enemy.color), 1);
+      this.entityGraphics.fillCircle(enemy.x, enemy.y, radius);
       this.entityGraphics.fillStyle(0x2c2020, 1);
       this.entityGraphics.fillRect(enemy.x - 18, enemy.y - 29, 36, 5);
       this.entityGraphics.fillStyle(0x87cb69, 1);
@@ -334,6 +451,14 @@ export class GameScene extends Phaser.Scene {
         36 * (enemy.health / enemy.maxHealth),
         5,
       );
+      if (enemy.statuses.some((status) => status.type === 'slow')) {
+        this.entityGraphics.lineStyle(2, 0x79d8e8, 0.9);
+        this.entityGraphics.strokeCircle(enemy.x, enemy.y, radius + 4);
+      }
+      if (enemy.statuses.some((status) => status.type === 'poison')) {
+        this.entityGraphics.fillStyle(0x8ed478, 1);
+        this.entityGraphics.fillCircle(enemy.x + radius, enemy.y - radius, 4);
+      }
     }
     for (const projectile of this.projectiles) {
       this.entityGraphics.fillStyle(0xffefad, 1);
@@ -351,14 +476,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private publishHud(): void {
-    const state: HudState = {
-      coins: this.economy.coins,
-      lives: this.economy.lives,
-      remainingEnemies: this.pendingSpawns + this.enemies.length,
-      status: this.status,
-      message: this.message,
-    };
-    this.events.emit('hud:update', state);
+    this.events.emit('hud:update', this.getHudState());
   }
 
   private gridToWorld(column: number, row: number): Point {

@@ -11,4 +11,4 @@ export const GAME_SCENE_KEYS = {
 export const TILE_SIZE = 80;
 export const GRID_COLUMNS = 16;
 export const GRID_ROWS = 9;
-export const HUD_HEIGHT = 88;
+export const HUD_HEIGHT = 116;

@@ -1,0 +1,81 @@
+[
+  {
+    "id": "grunt",
+    "name": "Grunt",
+    "health": 2,
+    "speed": 78,
+    "reward": 30,
+    "color": "#a7473d",
+    "armor": 0,
+    "resistances": {},
+    "abilities": []
+  },
+  {
+    "id": "runner",
+    "name": "Runner",
+    "health": 2,
+    "speed": 105,
+    "reward": 35,
+    "color": "#eacb65",
+    "armor": 0,
+    "resistances": {},
+    "abilities": [
+      { "type": "haste", "healthThreshold": 0.5, "speedMultiplier": 1.45 }
+    ]
+  },
+  {
+    "id": "armored",
+    "name": "Armored",
+    "health": 7,
+    "speed": 48,
+    "reward": 55,
+    "color": "#788795",
+    "armor": 0.45,
+    "resistances": { "physical": 0.1 },
+    "abilities": []
+  },
+  {
+    "id": "flyer",
+    "name": "Flyer",
+    "health": 3,
+    "speed": 88,
+    "reward": 45,
+    "color": "#e088bc",
+    "armor": 0,
+    "resistances": { "ice": 0.2 },
+    "abilities": [{ "type": "flying" }]
+  },
+  {
+    "id": "healer",
+    "name": "Healer",
+    "health": 5,
+    "speed": 52,
+    "reward": 65,
+    "color": "#73c9ad",
+    "armor": 0,
+    "resistances": { "magic": 0.15 },
+    "abilities": [
+      { "type": "healAura", "amount": 1, "interval": 1.5, "radius": 95 }
+    ]
+  },
+  {
+    "id": "boss",
+    "name": "Boss",
+    "health": 34,
+    "speed": 34,
+    "reward": 180,
+    "color": "#754b87",
+    "armor": 0.2,
+    "resistances": {
+      "physical": 0.1,
+      "magic": 0.1,
+      "fire": 0.1,
+      "ice": 0.3,
+      "poison": 0.1
+    },
+    "abilities": [
+      { "type": "regeneration", "amount": 0.7, "interval": 1 },
+      { "type": "rage", "healthThreshold": 0.35, "speedMultiplier": 1.5 }
+    ]
+  }
+]
