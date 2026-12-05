@@ -4,4 +4,11 @@ export const GAME_SCENE_KEYS = {
   boot: 'BootScene',
   preload: 'PreloadScene',
   mainMenu: 'MainMenuScene',
+  game: 'GameScene',
+  ui: 'UIScene',
 } as const;
+
+export const TILE_SIZE = 80;
+export const GRID_COLUMNS = 16;
+export const GRID_ROWS = 9;
+export const HUD_HEIGHT = 88;
