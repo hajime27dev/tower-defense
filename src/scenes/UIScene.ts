@@ -10,7 +10,7 @@ export class UIScene extends Phaser.Scene {
   private resourceText!: Phaser.GameObjects.Text;
   private waveText!: Phaser.GameObjects.Text;
   private messageText!: Phaser.GameObjects.Text;
-  private resultText!: Phaser.GameObjects.Text;
+  private pauseOverlay!: Phaser.GameObjects.Text;
   private pauseText!: Phaser.GameObjects.Text;
   private towerButtons = new Map<string, Phaser.GameObjects.Text>();
   private speedButtons = new Map<number, Phaser.GameObjects.Text>();
@@ -80,8 +80,8 @@ export class UIScene extends Phaser.Scene {
       () => this.gameScene.cycleTargetingMode(),
     );
 
-    this.resultText = this.add
-      .text(GAME_WIDTH / 2, 300, '', {
+    this.pauseOverlay = this.add
+      .text(GAME_WIDTH / 2, 300, 'PAUSED', {
         backgroundColor: '#17252bee',
         color: '#ffffff',
         fontFamily: 'Arial, sans-serif',
@@ -90,18 +90,6 @@ export class UIScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setVisible(false);
-    const restart = this.makeButton(
-      GAME_WIDTH / 2 - 150,
-      390,
-      'PLAY AGAIN',
-      () => this.gameScene.restartRound(),
-    );
-    const menu = this.makeButton(GAME_WIDTH / 2 + 150, 390, 'MAIN MENU', () =>
-      this.gameScene.returnToMenu(),
-    );
-    restart.setVisible(false);
-    menu.setVisible(false);
-    this.resultButtons = [restart, menu];
 
     this.gameScene.events.on('hud:update', this.updateHud, this);
     this.updateHud(this.gameScene.getHudState());
@@ -109,8 +97,6 @@ export class UIScene extends Phaser.Scene {
       this.gameScene?.events.off('hud:update', this.updateHud, this);
     });
   }
-
-  private resultButtons: Phaser.GameObjects.Text[] = [];
 
   private makeButton(
     x: number,
@@ -155,15 +141,6 @@ export class UIScene extends Phaser.Scene {
       });
     }
     this.upgradePanel.update(state);
-    const ended = state.status !== 'playing';
-    this.resultText
-      .setText(state.status === 'won' ? 'ALL WAVES COMPLETE' : 'LEVEL FAILED')
-      .setVisible(ended);
-    this.resultButtons.forEach((button) => button.setVisible(ended));
-    if (state.paused && !ended) {
-      this.resultText.setText('PAUSED').setVisible(true);
-    } else if (!ended) {
-      this.resultText.setVisible(false);
-    }
+    this.pauseOverlay.setVisible(state.paused && state.status === 'playing');
   }
 }

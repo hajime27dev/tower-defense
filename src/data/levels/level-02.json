@@ -1,0 +1,51 @@
+{
+  "id": "level-02",
+  "name": "Pine Ridge",
+  "startingCoins": 440,
+  "startingLives": 16,
+  "allowedTowers": ["archer", "cannon", "frost", "mage", "poison"],
+  "paths": [
+    [
+      [0, 1],
+      [6, 1],
+      [6, 5],
+      [13, 5],
+      [13, 7],
+      [15, 7]
+    ]
+  ],
+  "waves": [
+    { "delay": 2, "groups": [{ "enemy": "grunt", "count": 6, "interval": 1 }] },
+    {
+      "delay": 4,
+      "groups": [
+        { "enemy": "runner", "count": 5, "interval": 0.85 },
+        { "enemy": "grunt", "count": 4, "interval": 0.9 }
+      ]
+    },
+    {
+      "delay": 5,
+      "groups": [
+        { "enemy": "armored", "count": 5, "interval": 1.2 },
+        { "enemy": "runner", "count": 4, "interval": 0.75 }
+      ]
+    },
+    {
+      "delay": 5,
+      "groups": [
+        { "enemy": "flyer", "count": 6, "interval": 0.9 },
+        { "enemy": "healer", "count": 2, "interval": 1.8 }
+      ]
+    },
+    {
+      "delay": 6,
+      "groups": [
+        { "enemy": "boss", "count": 1, "interval": 1 },
+        { "enemy": "armored", "count": 5, "interval": 1 },
+        { "enemy": "runner", "count": 5, "interval": 0.75 }
+      ]
+    }
+  ],
+  "starThresholds": { "two": 0.5, "three": 0.9 },
+  "reward": { "coins": 140 }
+}

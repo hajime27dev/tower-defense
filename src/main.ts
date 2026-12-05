@@ -2,9 +2,12 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '@/core/Constants';
 import { BootScene } from '@/scenes/BootScene';
 import { GameScene } from '@/scenes/GameScene';
+import { LevelSelectScene } from '@/scenes/LevelSelectScene';
 import { MainMenuScene } from '@/scenes/MainMenuScene';
 import { PreloadScene } from '@/scenes/PreloadScene';
 import { UIScene } from '@/scenes/UIScene';
+import { VictoryScene } from '@/scenes/VictoryScene';
+import { DefeatScene } from '@/scenes/DefeatScene';
 import './style.css';
 
 const game = new Phaser.Game({
@@ -17,7 +20,16 @@ const game = new Phaser.Game({
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
   },
-  scene: [BootScene, PreloadScene, MainMenuScene, GameScene, UIScene],
+  scene: [
+    BootScene,
+    PreloadScene,
+    MainMenuScene,
+    LevelSelectScene,
+    GameScene,
+    UIScene,
+    VictoryScene,
+    DefeatScene,
+  ],
 });
 
 if (import.meta.hot) {

@@ -17,7 +17,7 @@ export class MainMenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const start = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 30, 'PLAY LEVEL 1', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 30, 'SELECT LEVEL', {
         backgroundColor: '#4d8d55',
         color: '#ffffff',
         fontFamily: 'Arial, sans-serif',
@@ -33,13 +33,15 @@ export class MainMenuScene extends Phaser.Scene {
     start.on('pointerout', () =>
       start.setStyle({ backgroundColor: '#4d8d55' }),
     );
-    start.on('pointerdown', () => this.scene.start(GAME_SCENE_KEYS.game));
+    start.on('pointerdown', () =>
+      this.scene.start(GAME_SCENE_KEYS.levelSelect),
+    );
 
     this.add
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT / 2 + 112,
-        'Place archers beside the road. Keep the grunts from escaping!',
+        'Choose a level and defend the road.',
         {
           color: '#a8c0ad',
           fontFamily: 'Arial, sans-serif',

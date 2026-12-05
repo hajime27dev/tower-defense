@@ -48,5 +48,7 @@
         { "enemy": "runner", "count": 4, "interval": 0.8 }
       ]
     }
-  ]
+  ],
+  "starThresholds": { "two": 0.5, "three": 0.9 },
+  "reward": { "coins": 100 }
 }

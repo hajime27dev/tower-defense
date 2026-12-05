@@ -11,7 +11,6 @@ import {
   TILE_SIZE,
 } from '@/core/Constants';
 import type { LevelConfig } from '@/core/config';
-import { parseLevelConfig } from '@/core/config';
 import {
   colorToNumber,
   getEnemyDefinition,
@@ -19,12 +18,14 @@ import {
   TOWERS,
   type TargetingMode,
 } from '@/data/definitions';
-import { sampleLevel } from '@/data/sampleLevel';
 import { EconomySystem } from '@/systems/EconomySystem';
 import { PathSystem, type Point } from '@/systems/PathSystem';
 import { CombatSystem } from '@/systems/CombatSystem';
 import { TargetingSystem } from '@/systems/TargetingSystem';
 import { WaveSystem } from '@/systems/WaveSystem';
+import { levelLoader } from '@/services/LevelLoader';
+import { LocalSaveRepo } from '@/services/LocalSaveRepo';
+import { ProgressionSystem } from '@/systems/ProgressionSystem';
 
 export type RoundStatus = 'playing' | 'won' | 'lost';
 
@@ -49,6 +50,8 @@ const FIXED_STEP = 1 / 60;
 
 export class GameScene extends Phaser.Scene {
   private config!: LevelConfig;
+  private levelId = 'level-01';
+  private progression!: ProgressionSystem;
   private path!: PathSystem;
   private pathCells = new Set<string>();
   private economy!: EconomySystem;
@@ -90,12 +93,22 @@ export class GameScene extends Phaser.Scene {
     super(GAME_SCENE_KEYS.game);
   }
 
+  init(data: { levelId?: string }): void {
+    this.levelId = data?.levelId ?? 'level-01';
+  }
+
   create(): void {
-    this.config = parseLevelConfig(sampleLevel);
+    this.config = levelLoader.load(this.levelId);
+    this.progression = new ProgressionSystem(
+      levelLoader.list(),
+      new LocalSaveRepo(),
+    );
+    this.progression.recordAttempt(this.config.id);
     this.economy = new EconomySystem(
       this.config.startingCoins,
       this.config.startingLives,
     );
+    this.progression.recordAttempt(this.config.id);
     const gridPath = this.config.paths[0].map(([column, row]) => ({
       x: column,
       y: row,
@@ -470,9 +483,31 @@ export class GameScene extends Phaser.Scene {
     status: Exclude<RoundStatus, 'playing'>,
     message: string,
   ): void {
+    if (this.status !== 'playing') return;
     this.status = status;
     this.message = message;
     this.publishHud();
+    if (status === 'won') {
+      const completion = this.progression.completeLevel(
+        this.config.id,
+        this.economy.lives,
+      );
+      this.scene.launch(GAME_SCENE_KEYS.victory, {
+        levelId: this.config.id,
+        levelName: this.config.name,
+        stars: completion.stars,
+        rewardCoins: completion.rewardCoins,
+        bankedRewardCoins: this.progression.bankedRewardCoins,
+        nextLevelId:
+          completion.newlyUnlockedLevelId ??
+          this.progression.getNextUnlockedLevelId(this.config.id),
+      });
+    } else {
+      this.scene.launch(GAME_SCENE_KEYS.defeat, {
+        levelId: this.config.id,
+        levelName: this.config.name,
+      });
+    }
   }
 
   private publishHud(): void {

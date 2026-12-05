@@ -1,4 +1,3 @@
-import levelData from '@/data/level-01.json';
-import { parseLevelConfig } from '@/core/config';
+import { levelLoader } from '@/services/LevelLoader';
 
-export const sampleLevel = parseLevelConfig(levelData);
+export const sampleLevel = levelLoader.load('level-01');

@@ -6,6 +6,9 @@ export const GAME_SCENE_KEYS = {
   mainMenu: 'MainMenuScene',
   game: 'GameScene',
   ui: 'UIScene',
+  levelSelect: 'LevelSelectScene',
+  victory: 'VictoryScene',
+  defeat: 'DefeatScene',
 } as const;
 
 export const TILE_SIZE = 80;

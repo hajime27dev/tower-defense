@@ -1,0 +1,54 @@
+{
+  "id": "level-04",
+  "name": "Ashen Bend",
+  "startingCoins": 480,
+  "startingLives": 18,
+  "allowedTowers": ["archer", "cannon", "frost", "mage", "poison"],
+  "paths": [
+    [
+      [0, 3],
+      [5, 3],
+      [5, 7],
+      [10, 7],
+      [10, 1],
+      [15, 1]
+    ]
+  ],
+  "waves": [
+    {
+      "delay": 2,
+      "groups": [{ "enemy": "grunt", "count": 8, "interval": 0.9 }]
+    },
+    {
+      "delay": 4,
+      "groups": [
+        { "enemy": "runner", "count": 7, "interval": 0.75 },
+        { "enemy": "grunt", "count": 5, "interval": 0.8 }
+      ]
+    },
+    {
+      "delay": 5,
+      "groups": [
+        { "enemy": "armored", "count": 7, "interval": 1 },
+        { "enemy": "runner", "count": 5, "interval": 0.65 }
+      ]
+    },
+    {
+      "delay": 5,
+      "groups": [
+        { "enemy": "flyer", "count": 8, "interval": 0.8 },
+        { "enemy": "healer", "count": 3, "interval": 1.5 }
+      ]
+    },
+    {
+      "delay": 6,
+      "groups": [
+        { "enemy": "boss", "count": 1, "interval": 1 },
+        { "enemy": "armored", "count": 7, "interval": 0.9 },
+        { "enemy": "runner", "count": 6, "interval": 0.65 }
+      ]
+    }
+  ],
+  "starThresholds": { "two": 0.5, "three": 0.9 },
+  "reward": { "coins": 220 }
+}

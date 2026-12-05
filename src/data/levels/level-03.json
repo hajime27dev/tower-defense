@@ -1,0 +1,54 @@
+{
+  "id": "level-03",
+  "name": "Sunken Trail",
+  "startingCoins": 460,
+  "startingLives": 17,
+  "allowedTowers": ["archer", "cannon", "frost", "mage", "poison"],
+  "paths": [
+    [
+      [0, 7],
+      [3, 7],
+      [3, 3],
+      [8, 3],
+      [8, 6],
+      [15, 6]
+    ]
+  ],
+  "waves": [
+    {
+      "delay": 2,
+      "groups": [{ "enemy": "grunt", "count": 7, "interval": 0.95 }]
+    },
+    {
+      "delay": 4,
+      "groups": [
+        { "enemy": "runner", "count": 6, "interval": 0.8 },
+        { "enemy": "grunt", "count": 5, "interval": 0.85 }
+      ]
+    },
+    {
+      "delay": 5,
+      "groups": [
+        { "enemy": "armored", "count": 6, "interval": 1.1 },
+        { "enemy": "runner", "count": 5, "interval": 0.7 }
+      ]
+    },
+    {
+      "delay": 5,
+      "groups": [
+        { "enemy": "flyer", "count": 7, "interval": 0.85 },
+        { "enemy": "healer", "count": 3, "interval": 1.6 }
+      ]
+    },
+    {
+      "delay": 6,
+      "groups": [
+        { "enemy": "boss", "count": 1, "interval": 1 },
+        { "enemy": "armored", "count": 6, "interval": 0.95 },
+        { "enemy": "runner", "count": 6, "interval": 0.7 }
+      ]
+    }
+  ],
+  "starThresholds": { "two": 0.5, "three": 0.9 },
+  "reward": { "coins": 180 }
+}

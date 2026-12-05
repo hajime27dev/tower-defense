@@ -9,6 +9,12 @@ export type WaveConfig = {
   readonly groups: readonly WaveGroupConfig[];
 };
 
+export type LevelReward = { readonly coins: number };
+export type StarThresholds = {
+  readonly two: number;
+  readonly three: number;
+};
+
 export type LevelConfig = {
   readonly id: string;
   readonly name: string;
@@ -17,6 +23,8 @@ export type LevelConfig = {
   readonly allowedTowers: readonly string[];
   readonly paths: readonly (readonly (readonly [number, number])[])[];
   readonly waves: readonly WaveConfig[];
+  readonly starThresholds: StarThresholds;
+  readonly reward: LevelReward;
 };
 
 export class ConfigValidationError extends Error {
@@ -101,6 +109,24 @@ export function parseLevelConfig(value: unknown): LevelConfig {
   ) {
     throw new ConfigValidationError(
       'Waves must contain valid delays and enemy groups.',
+    );
+  }
+
+  if (
+    !isRecord(value.starThresholds) ||
+    !isNonNegativeNumber(value.starThresholds.two) ||
+    !isNonNegativeNumber(value.starThresholds.three) ||
+    Number(value.starThresholds.two) > 1 ||
+    Number(value.starThresholds.three) > 1 ||
+    Number(value.starThresholds.three) < Number(value.starThresholds.two)
+  ) {
+    throw new ConfigValidationError(
+      'Star thresholds must be ordered fractions between zero and one.',
+    );
+  }
+  if (!isRecord(value.reward) || !isNonNegativeNumber(value.reward.coins)) {
+    throw new ConfigValidationError(
+      'Level reward must contain non-negative coins.',
     );
   }
 
