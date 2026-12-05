@@ -62,6 +62,7 @@ export class GameScene extends Phaser.Scene {
   private spawnTimer = 0;
   private spawnInterval = 1;
   private pendingSpawns = 0;
+  private totalEnemies = 0;
   private nextEnemyId = 1;
   private status: RoundStatus = 'playing';
   private message = 'Tap an open tile to place an Archer (60 coins).';
@@ -127,6 +128,7 @@ export class GameScene extends Phaser.Scene {
   private resetRoundCounters(): void {
     const group = this.config.waves[0]?.groups[0];
     this.pendingSpawns = group?.count ?? 0;
+    this.totalEnemies = this.pendingSpawns;
     this.spawnInterval = group?.interval ?? 1;
     this.spawnTimer = this.config.waves[0]?.delay ?? 0;
     this.fixedAccumulator = 0;
@@ -153,12 +155,12 @@ export class GameScene extends Phaser.Scene {
     this.updateTowers(deltaSeconds);
     this.updateProjectiles(deltaSeconds);
 
-    if (
-      this.pendingSpawns === 0 &&
-      this.enemies.length === 0 &&
-      this.status === 'playing'
-    ) {
-      this.finishRound('won', 'Road defended! You win.');
+    if (this.pendingSpawns === 0 && this.enemies.length === 0) {
+      if (this.economy.hasDefeatedAll(this.totalEnemies)) {
+        this.finishRound('won', 'Road defended! You win.');
+      } else {
+        this.finishRound('lost', 'Grunts escaped. You lose.');
+      }
     }
 
     this.hudElapsed += deltaSeconds;

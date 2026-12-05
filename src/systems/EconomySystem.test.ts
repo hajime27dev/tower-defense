@@ -13,8 +13,11 @@ describe('EconomySystem', () => {
 
   it('awards kill coins and signals defeat when lives run out', () => {
     const economy = new EconomySystem(0, 2);
+    expect(economy.hasDefeatedAll(1)).toBe(false);
     economy.rewardKill(30);
     expect(economy.coins).toBe(30);
+    expect(economy.defeatedEnemies).toBe(1);
+    expect(economy.hasDefeatedAll(1)).toBe(true);
     expect(economy.loseLife()).toBe(false);
     expect(economy.loseLife()).toBe(true);
     expect(economy.lives).toBe(0);
